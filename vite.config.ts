@@ -72,8 +72,8 @@ export default defineConfig(({command}) => {
           // Remove modulepreload hints that fail under file://.
           html = html.replace(/<link\s+[^>]*rel="modulepreload"[^>]*>\s*/gi, '');
 
-          // Remove source-root file:// guard from built output.
-          html = html.replace(/<script data-root-file-guard>[\s\S]*?<\/script>\s*/gi, '');
+          // Remove source-root fallback guard from built output.
+          html = html.replace(/<script data-portable-fallback>[\s\S]*?<\/script>\s*/gi, '');
 
           // Bundle entry module script into a classic IIFE and inline before </body>.
           const scriptMatches = [
@@ -115,6 +115,7 @@ export default defineConfig(({command}) => {
           }
 
           fs.writeFileSync(htmlPath, html, 'utf8');
+          fs.writeFileSync(path.join(distDir, '.nojekyll'), '', 'utf8');
 
           // Mirror standalone output to docs/ for zero-config GitHub Pages & direct browser opening.
           const docsDir = path.resolve(__dirname, 'docs');

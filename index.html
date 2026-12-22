@@ -16,16 +16,55 @@
   <body>
     <noscript>
       <p style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center; color: #0f172a;">
-        Please enable JavaScript to complete the Dreamers Academy admissions form.
+        Please enable JavaScript to view Dreamers Academy and complete the registration form.
       </p>
     </noscript>
     <div id="root"></div>
-    <script data-root-file-guard>
-      if (window.location.protocol === 'file:') {
-        window.location.replace('./docs/index.html');
-      }
+    <script data-portable-fallback>
+      (function () {
+        var redirected = false;
+        function openBuiltSite() {
+          if (redirected) return;
+          redirected = true;
+          var root = document.getElementById('root');
+          if (root && root.children.length > 0) return;
+          if (window.location.protocol === 'file:') {
+            window.location.replace('./docs/index.html');
+            return;
+          }
+          fetch('./docs/index.html', { method: 'HEAD' })
+            .then(function (res) {
+              if (res.ok) {
+                window.location.replace('./docs/index.html');
+              } else {
+                showFallbackNotice();
+              }
+            })
+            .catch(showFallbackNotice);
+        }
+        function showFallbackNotice() {
+          var root = document.getElementById('root');
+          if (!root || root.children.length > 0) return;
+          root.innerHTML =
+            '<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;font-family:system-ui,-apple-system,sans-serif;color:#141414;">' +
+            '<div style="max-width:460px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;text-align:center;">' +
+            '<h1 style="margin:0 0 8px;font-size:24px;font-weight:800;"><span style="color:#1E74D0;">Dreamers</span> <span style="color:#F0A01B;">Academy</span></h1>' +
+            '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;">This is the source entry file. Open the built site in <strong>docs/index.html</strong>, run <code>npm run build</code>, or enable GitHub Actions Pages to publish automatically.</p>' +
+            '<a href="./docs/index.html" style="display:inline-block;padding:10px 22px;border-radius:999px;background:#245096;color:#fff;font-size:14px;font-weight:600;text-decoration:none;">Open Built Site</a>' +
+            '</div></main>';
+        }
+        if (window.location.protocol === 'file:') {
+          openBuiltSite();
+        } else {
+          window.addEventListener('error', function (event) {
+            var target = event && event.target;
+            if (target && target.tagName === 'SCRIPT' && (target.getAttribute('src') || '').indexOf('main.tsx') !== -1) {
+              openBuiltSite();
+            }
+          }, true);
+        }
+      })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
