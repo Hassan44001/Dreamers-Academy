@@ -1,0 +1,6 @@
+{
+  "name": "Dreamers Academy",
+  "description": "Admissions registration form, program guide, and local application manager for Dreamers Academy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
