@@ -20,6 +20,11 @@
       </p>
     </noscript>
     <div id="root"></div>
+    <script data-root-file-guard>
+      if (window.location.protocol === 'file:') {
+        window.location.replace('./docs/index.html');
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

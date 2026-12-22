@@ -5,7 +5,13 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
+  // Ensure production builds always bundle the production React runtime
+  // even when NODE_ENV=development is set in the container environment.
+  if (command === 'build' && process.env.NODE_ENV !== 'production') {
+    process.env.NODE_ENV = 'production';
+  }
+
   return {
     base: './',
     plugins: [
@@ -48,7 +54,11 @@ export default defineConfig(() => {
           let html = fs.readFileSync(htmlPath, 'utf8');
 
           // Inline linked local stylesheets so file:// never hits CORS issues.
-          const cssLinks = [...html.matchAll(/<link\s+[^>]*rel="stylesheet"[^>]*href="(\.\/assets\/[^"]+\.css)"[^>]*>/gi)];
+          const cssLinks = [
+            ...html.matchAll(
+              /<link\s+[^>]*rel="stylesheet"[^>]*href="(\.\/assets\/[^"]+\.css)"[^>]*>/gi
+            ),
+          ];
           for (const match of cssLinks) {
             const relPath = match[1].replace(/^\.\//, '');
             const cssFile = path.join(distDir, relPath);
@@ -62,21 +72,28 @@ export default defineConfig(() => {
           // Remove modulepreload hints that fail under file://.
           html = html.replace(/<link\s+[^>]*rel="modulepreload"[^>]*>\s*/gi, '');
 
+          // Remove source-root file:// guard from built output.
+          html = html.replace(/<script data-root-file-guard>[\s\S]*?<\/script>\s*/gi, '');
+
           // Bundle entry module script into a classic IIFE and inline before </body>.
-          const scriptMatches = [...html.matchAll(/<script\s+[^>]*type="module"[^>]*src="(\.\/assets\/[^"]+\.js)"[^>]*><\/script>/gi)];
+          const scriptMatches = [
+            ...html.matchAll(
+              /<script\s+[^>]*type="module"[^>]*src="(\.\/assets\/[^"]+\.js)"[^>]*><\/script>/gi
+            ),
+          ];
           for (const match of scriptMatches) {
             const relPath = match[1].replace(/^\.\//, '');
             const jsFile = path.join(distDir, relPath);
             if (fs.existsSync(jsFile)) {
-              // Rewrite Vite's relative `new URL("file.jpg", import.meta.url).href`
-              // expressions into direct "./assets/file.jpg" strings because the
-              // script will be inlined inside index.html instead of dist/assets/.
               let rawJs = fs.readFileSync(jsFile, 'utf8');
+
+              // Rewrite Vite 8 / Rolldown asset URL expressions (supports ", ', and ` quotes!)
+              // so inlined scripts resolve relative images inside ./assets/.
               rawJs = rawJs.replace(
-                /new\s+URL\(\s*(["'])([^"']+)\1\s*,\s*import\.meta\.url\s*\)\.href/g,
-                (_full, quote: string, assetName: string) => {
+                /new\s+URL\(\s*(["'`])([^"'`]+)\1\s*,\s*import\.meta\.url\s*\)\.href/g,
+                (_full, _quote: string, assetName: string) => {
                   const normalized = assetName.replace(/^\.?\//, '');
-                  return `${quote}./assets/${normalized}${quote}`;
+                  return JSON.stringify(`./assets/${normalized}`);
                 }
               );
               rawJs = rawJs.replace(/import\.meta\.url/g, 'window.location.href');
